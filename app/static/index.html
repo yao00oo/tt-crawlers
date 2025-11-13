@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>社媒播放数据抓取器</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <main class="page">
+      <section class="card">
+        <h1>社媒播放数据抓取器</h1>
+        <p class="subtitle">
+          输入 TikTok、YouTube、YouTube Shorts 或 Instagram 链接（每行一个），系统将返回播放量、评论量和转发量。
+        </p>
+        <form id="metrics-form">
+          <label for="urls">链接列表</label>
+          <textarea
+            id="urls"
+            name="urls"
+            rows="6"
+            placeholder="https://www.tiktok.com/@example/video/123..."
+          ></textarea>
+          <button type="submit">获取数据</button>
+        </form>
+        <div id="status" role="status" aria-live="polite"></div>
+        <div id="results" class="results" hidden>
+          <h2>抓取结果</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>平台</th>
+                <th>标题</th>
+                <th>播放量</th>
+                <th>评论量</th>
+                <th>转发/分享</th>
+                <th>点赞</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div id="errors" class="errors" hidden>
+          <h2>失败的链接</h2>
+          <ul></ul>
+        </div>
+      </section>
+    </main>
+    <script src="/static/script.js" defer></script>
+  </body>
+</html>
