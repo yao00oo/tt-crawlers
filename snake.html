@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>贪吃蛇</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #1a1a2e;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    font-family: 'Segoe UI', sans-serif;
+    color: #eee;
+  }
+  h1 {
+    font-size: 2rem;
+    margin-bottom: 12px;
+    color: #4ecca3;
+    letter-spacing: 4px;
+    text-shadow: 0 0 20px #4ecca3;
+  }
+  #scoreboard {
+    display: flex;
+    gap: 40px;
+    margin-bottom: 16px;
+    font-size: 1rem;
+  }
+  .score-item span {
+    color: #4ecca3;
+    font-size: 1.4rem;
+    font-weight: bold;
+  }
+  canvas {
+    border: 3px solid #4ecca3;
+    border-radius: 8px;
+    box-shadow: 0 0 30px rgba(78, 204, 163, 0.4);
+    background: #16213e;
+  }
+  #message {
+    margin-top: 16px;
+    font-size: 1rem;
+    color: #aaa;
+    text-align: center;
+    line-height: 1.8;
+  }
+  #message strong { color: #4ecca3; }
+  #btn-start {
+    margin-top: 14px;
+    padding: 10px 32px;
+    background: #4ecca3;
+    color: #1a1a2e;
+    border: none;
+    border-radius: 6px;
+    font-size: 1rem;
+    font-weight: bold;
+    cursor: pointer;
+    display: none;
+    transition: transform 0.1s;
+  }
+  #btn-start:hover { transform: scale(1.05); }
+  #speed-select {
+    margin-bottom: 10px;
+    padding: 6px 14px;
+    border-radius: 6px;
+    border: 2px solid #4ecca3;
+    background: #16213e;
+    color: #eee;
+    font-size: 0.95rem;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<h1>🐍 贪吃蛇</h1>
+<div id="scoreboard">
+  <div class="score-item">得分 <span id="score">0</span></div>
+  <div class="score-item">最高分 <span id="best">0</span></div>
+</div>
+<select id="speed-select">
+  <option value="200">慢速</option>
+  <option value="130" selected>普通</option>
+  <option value="80">快速</option>
+  <option value="50">极速</option>
+</select>
+<canvas id="canvas" width="400" height="400"></canvas>
+<div id="message">按 <strong>空格键</strong> 或点击下方按钮开始游戏<br>方向键 / WASD 控制方向</div>
+<button id="btn-start">开始游戏</button>
+
+<script>
+const COLS = 20, ROWS = 20;
+const CELL = 20;
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const scoreEl = document.getElementById('score');
+const bestEl = document.getElementById('best');
+const msgEl = document.getElementById('message');
+const btnStart = document.getElementById('btn-start');
+const speedSel = document.getElementById('speed-select');
+
+let snake, dir, nextDir, food, score, best = 0, gameLoop, running = false, paused = false;
+
+function startGame() {
+  snake = [{x: 10, y: 10}, {x: 9, y: 10}, {x: 8, y: 10}];
+  dir = {x: 1, y: 0};
+  nextDir = {x: 1, y: 0};
+  score = 0;
+  scoreEl.textContent = 0;
+  placeFood();
+  running = true;
+  paused = false;
+  msgEl.textContent = '';
+  btnStart.style.display = 'none';
+  clearInterval(gameLoop);
+  gameLoop = setInterval(tick, +speedSel.value);
+}
+
+function placeFood() {
+  let pos;
+  do {
+    pos = {x: Math.floor(Math.random() * COLS), y: Math.floor(Math.random() * ROWS)};
+  } while (snake.some(s => s.x === pos.x && s.y === pos.y));
+  food = pos;
+}
+
+function tick() {
+  if (paused) return;
+  dir = nextDir;
+  const head = {x: snake[0].x + dir.x, y: snake[0].y + dir.y};
+
+  // 穿墙
+  head.x = (head.x + COLS) % COLS;
+  head.y = (head.y + ROWS) % ROWS;
+
+  // 撞自身
+  if (snake.some(s => s.x === head.x && s.y === head.y)) {
+    gameOver();
+    return;
+  }
+
+  snake.unshift(head);
+
+  if (head.x === food.x && head.y === food.y) {
+    score++;
+    scoreEl.textContent = score;
+    if (score > best) { best = score; bestEl.textContent = best; }
+    placeFood();
+  } else {
+    snake.pop();
+  }
+
+  draw();
+}
+
+function draw() {
+  ctx.fillStyle = '#16213e';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Grid
+  ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+  ctx.lineWidth = 0.5;
+  for (let i = 0; i <= COLS; i++) {
+    ctx.beginPath(); ctx.moveTo(i*CELL, 0); ctx.lineTo(i*CELL, canvas.height); ctx.stroke();
+  }
+  for (let j = 0; j <= ROWS; j++) {
+    ctx.beginPath(); ctx.moveTo(0, j*CELL); ctx.lineTo(canvas.width, j*CELL); ctx.stroke();
+  }
+
+  // Food
+  const fx = food.x * CELL + CELL/2, fy = food.y * CELL + CELL/2;
+  ctx.beginPath();
+  ctx.arc(fx, fy, CELL/2 - 2, 0, Math.PI*2);
+  ctx.fillStyle = '#ff6b6b';
+  ctx.shadowColor = '#ff6b6b';
+  ctx.shadowBlur = 12;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  // Snake
+  snake.forEach((seg, i) => {
+    const x = seg.x * CELL + 1, y = seg.y * CELL + 1;
+    const s = CELL - 2;
+    const ratio = 1 - i / snake.length;
+    const g = Math.floor(204 * ratio + 100 * (1 - ratio));
+    ctx.fillStyle = i === 0 ? '#4ecca3' : `rgb(${Math.floor(78*ratio)},${g},${Math.floor(163*ratio)})`;
+    ctx.shadowColor = i === 0 ? '#4ecca3' : 'transparent';
+    ctx.shadowBlur = i === 0 ? 10 : 0;
+    ctx.beginPath();
+    ctx.roundRect(x, y, s, s, i === 0 ? 5 : 3);
+    ctx.fill();
+  });
+  ctx.shadowBlur = 0;
+
+  // Eyes on head
+  const hx = snake[0].x * CELL, hy = snake[0].y * CELL;
+  ctx.fillStyle = '#1a1a2e';
+  const eyeOffset = dir.x !== 0 ? [{dx:12,dy:4},{dx:12,dy:14}] : [{dx:4,dy:12},{dx:14,dy:12}];
+  eyeOffset.forEach(e => {
+    ctx.beginPath();
+    ctx.arc(hx + e.dx, hy + e.dy, 2.5, 0, Math.PI*2);
+    ctx.fill();
+  });
+}
+
+function gameOver() {
+  clearInterval(gameLoop);
+  running = false;
+  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#ff6b6b';
+  ctx.font = 'bold 2rem Segoe UI';
+  ctx.textAlign = 'center';
+  ctx.fillText('游戏结束', canvas.width/2, canvas.height/2 - 20);
+  ctx.fillStyle = '#eee';
+  ctx.font = '1.1rem Segoe UI';
+  ctx.fillText(`得分: ${score}`, canvas.width/2, canvas.height/2 + 20);
+  ctx.textAlign = 'left';
+  msgEl.innerHTML = '按 <strong>空格键</strong> 或点击下方按钮重新开始';
+  btnStart.style.display = 'inline-block';
+  btnStart.textContent = '再来一局';
+}
+
+function drawIdle() {
+  ctx.fillStyle = '#16213e';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = 'rgba(78,204,163,0.15)';
+  for (let i = 0; i < COLS; i++)
+    for (let j = 0; j < ROWS; j++)
+      if ((i+j)%2===0) ctx.fillRect(i*CELL,j*CELL,CELL,CELL);
+  ctx.fillStyle = '#4ecca3';
+  ctx.font = 'bold 1.8rem Segoe UI';
+  ctx.textAlign = 'center';
+  ctx.fillText('🐍 贪吃蛇', canvas.width/2, canvas.height/2 - 10);
+  ctx.font = '1rem Segoe UI';
+  ctx.fillStyle = '#aaa';
+  ctx.fillText('按空格开始', canvas.width/2, canvas.height/2 + 28);
+  ctx.textAlign = 'left';
+  btnStart.style.display = 'inline-block';
+  btnStart.textContent = '开始游戏';
+}
+
+document.addEventListener('keydown', e => {
+  const map = {
+    ArrowUp: {x:0,y:-1}, ArrowDown: {x:0,y:1}, ArrowLeft: {x:-1,y:0}, ArrowRight: {x:1,y:0},
+    w: {x:0,y:-1}, s: {x:0,y:1}, a: {x:-1,y:0}, d: {x:1,y:0},
+    W: {x:0,y:-1}, S: {x:0,y:1}, A: {x:-1,y:0}, D: {x:1,y:0},
+  };
+  if (e.key === ' ') {
+    e.preventDefault();
+    if (!running) startGame();
+    else { paused = !paused; msgEl.textContent = paused ? '已暂停，按空格继续' : ''; }
+    return;
+  }
+  const d = map[e.key];
+  if (d && running) {
+    if (d.x !== -dir.x || d.y !== -dir.y) nextDir = d;
+    if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)) e.preventDefault();
+  }
+});
+
+btnStart.addEventListener('click', startGame);
+
+drawIdle();
+</script>
+</body>
+</html>
